@@ -1,0 +1,41 @@
+# Vagrant
+.vagrant/
+*.box
+
+# VirtualBox
+*.vdi
+*.vmdk
+*.vbox-prev
+*.log
+
+# Miljövariabler och hemligheter
+.env
+.env.*
+!.env.example
+
+# OS-filer
+.DS_Store
+Thumbs.db
+
+# Vim: swap
+[._]*.s[a-v][a-z]
+[._]*.sw[a-p]
+[._]s[a-rt-v][a-z]
+[._]ss[a-gi-z]
+[._]sw[a-p]
+# Behåll SVG-filer (swap-mönstren matchar annars .svg)
+!*.svg
+
+# Vim: session
+Session.vim
+Sessionx.vim
+
+# Vim: temporärt
+.netrwhist
+*~
+
+# Vim: auto-genererade tag-filer
+tags
+
+# Vim: persistent undo
+[._]*.un~
