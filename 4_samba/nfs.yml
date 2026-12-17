@@ -113,3 +113,66 @@
         fstype: nfs
         opts: defaults,_netdev
         state: mounted
+
+
+- name: Configure Samba on server
+  hosts: nfs_server
+  become: true
+  vars:
+    samba_user: vagrant
+  tasks:
+    - name: Install Samba
+      ansible.builtin.dnf:
+        name: samba
+        state: present
+
+    - name: Install SELinux Python bindings
+      ansible.builtin.dnf:
+        name: python3-libsemanage
+        state: present
+
+    - name: Add share to smb.conf
+      ansible.builtin.blockinfile:
+        path: /etc/samba/smb.conf
+        marker: "# {mark} ANSIBLE MANAGED SHARE"
+        block: |
+          [shared]
+              path = {{ nfs_export_path }}
+              valid users = @{{ nfs_group }}
+              read only = no
+              create mask = 0660
+              directory mask = 2770
+              force group = {{ nfs_group }}
+      notify: Restart Samba
+
+    - name: Allow Samba to read/write exported dir (SELinux)
+      ansible.posix.seboolean:
+        name: samba_export_all_rw
+        state: true
+        persistent: true
+
+    - name: List existing Samba users
+      ansible.builtin.command: pdbedit -L
+      register: smb_users
+      changed_when: false
+
+    - name: Set Samba password for user
+      ansible.builtin.shell: |
+        printf '%s\n%s\n' '{{ samba_password }}' '{{ samba_password }}' | smbpasswd -s -a {{ samba_user }}
+      when: samba_user not in smb_users.stdout
+      no_log: true
+
+    - name: Enable and start Samba
+      ansible.builtin.service:
+        name: "{{ item }}"
+        state: started
+        enabled: true
+      loop:
+        - smb
+        - nmb
+
+  handlers:
+    - name: Restart Samba
+      ansible.builtin.service:
+        name: smb
+        state: restarted
