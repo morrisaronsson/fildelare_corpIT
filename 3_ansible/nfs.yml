@@ -1,0 +1,115 @@
+---
+- name: Configure NFS server
+  hosts: nfs_server
+  become: true
+  tasks:
+    - name: Install NFS utilities
+      ansible.builtin.dnf:
+        name:
+          - nfs-utils
+          - acl # access control list
+        state: present # exist on target system
+
+    - name: Create NFS shared group
+      ansible.builtin.group:
+        name: "{{ nfs_group }}"
+        gid: "{{ nfs_gid }}"
+        state: present
+
+    - name: Add vagrant user to the shared group
+      ansible.builtin.user:
+        name: vagrant
+        groups: "{{ nfs_group }}"
+        append: true
+
+    - name: Create export directory
+      ansible.builtin.file:
+        path: "{{ nfs_export_path }}"
+        state: directory
+        owner: root
+        group: "{{ nfs_group }}"
+        mode: "2770" # 2=setgid, 7=owner rwx, 7=group rwx, 0=others none
+        # setgid -> file or subdir gets the dir group
+
+    - name: Group rwx ACL on export directory
+      ansible.posix.acl:
+        path: "{{ nfs_export_path }}"
+        entity: "{{ nfs_group }}"
+        etype: group
+        permissions: rwx
+        state: present
+
+    - name: Default ACL for files/dirs to inherit group rwx
+      ansible.posix.acl:
+        path: "{{ nfs_export_path }}"
+        entity: "{{ nfs_group }}"
+        etype: group
+        permissions: rwx
+        default: true
+        state: present
+
+    - name: Configure /etc/exports
+      ansible.builtin.lineinfile: # ensure a line exists - idempotent
+        path: /etc/exports
+        regexp: "^{{ nfs_export_path }}\\s" # replace the line if it already exists
+        line: "{{ nfs_export_path }} {{ nfs_client_subnet }}(rw,sync,no_subtree_check)"
+        create: true # create file if it doesn't exist
+      notify: Re-export shares # trigger handler -> run exportfs -ra
+
+    - name: Enable and start NFS server
+      ansible.builtin.service:
+        name: nfs-server
+        state: started
+        enabled: true
+
+    - name: Check if firewalld is active
+      ansible.builtin.command: systemctl is-active firewalld
+      register: firewalld_state # stores result in variable
+      changed_when: false # never mark this task as changed -> report ok instead
+      failed_when: false # task does not fail
+
+    - name: Open NFS in firewalld
+      ansible.posix.firewalld:
+        service: nfs
+        permanent: true
+        immediate: true
+        state: enabled
+      when: firewalld_state.stdout == "active" # runs only when firewalld is active
+
+  handlers:
+    - name: Re-export shares
+      ansible.builtin.command: exportfs -ra
+
+- name: Configure NFS client
+  hosts: nfs_client
+  become: true
+  tasks:
+    - name: Install NFS utilities
+      ansible.builtin.dnf:
+        name: nfs-utils
+        state: present
+
+    - name: Create NFS shared group (same GID as server)
+      ansible.builtin.group:
+        name: "{{ nfs_group }}"
+        gid: "{{ nfs_gid }}"
+        state: present
+
+    - name: Add vagrant user to the shared group
+      ansible.builtin.user:
+        name: vagrant
+        groups: "{{ nfs_group }}"
+        append: true
+
+    - name: Create mount point
+      ansible.builtin.file:
+        path: "{{ nfs_mount_path }}"
+        state: directory
+
+    - name: Mount NFS share (and persist in fstab)
+      ansible.posix.mount:
+        src: "{{ nfs_server_ip }}:{{ nfs_export_path }}"
+        path: "{{ nfs_mount_path }}"
+        fstype: nfs
+        opts: defaults,_netdev
+        state: mounted

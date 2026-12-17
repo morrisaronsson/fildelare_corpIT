@@ -1,0 +1,37 @@
+Vagrant.configure("2") do |config|
+    config.vm.box = "oraclelinux/10"
+    config.vm.box_url = "https://oracle.github.io/vagrant-projects/boxes/oraclelinux/10.json"
+
+    config.vm.provider "virtualbox" do |vb|
+        vb.memory = 1024
+        vb.cpus = 1
+    end
+
+    config.vm.synced_folder ".", "/vagrant", disabled:  true
+
+    config.vm.define "samba-server-iac" do |s|
+        s.vm.hostname = "samba-server-iac"
+        s.vm.network "private_network", ip: "192.168.56.11"
+        #Remove 3 rows below for windows
+        #s.vm.provider "virtualbox" do |vb|
+        #    vb.customize ["modifyvm", :id, "--nictype2", "virtio"]
+        #end
+    end
+
+    config.vm.define "samba-client-iac" do |s|
+        s.vm.hostname = "samba-client-iac"
+        s.vm.network "private_network", ip: "192.168.56.52"
+        #s.vm.provider "virtualbox" do |vb|
+        #    vb.customize ["modifyvm", :id, "--nictype2", "virtio"]
+        #end
+    end
+
+    config.vm.define "samba-client2-iac" do |s|
+        s.vm.hostname = "samba-client2-iac"
+        s.vm.network "private_network", ip: "192.168.56.53"
+        #s.vm.provider "virtualbox" do |vb|
+        #    vb.customize ["modifyvm", :id, "--nictype2", "virtio"]
+        #end
+    end
+
+end
