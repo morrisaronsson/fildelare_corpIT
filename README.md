@@ -69,10 +69,13 @@ Kommando	Gör
 `vagrant destroy -f`	Raderar alla maskiner
 ---
 
+![Alla maskiner igång](screenshots/1.png)
+
 # Uppgift 3: Ansible
 Mål: Automatisera allt som gjordes för hand i uppgift 1.
 Filer:
 `inventory.ini` listar maskinerna, grupperade som `[nfs_server]` och `[nfs_client]`, samt gemensamma variabler (IP, sökvägar, GID).
+![Inventory.ini](screenshots/4.png)
 `nfs.yml` är playbooken.
 Servern: installerar `nfs-utils` och `acl`, skapar gruppen `nfsshare` (GID 2000), skapar exportmappen (läge `2770` + ACL), skriver exportraden, startar NFS och öppnar brandväggen om den är aktiv.
 Klienterna: installerar `nfs-utils`, skapar samma grupp med samma GID, skapar monteringspunkten och monterar share:n (sparas i `/etc/fstab`).
@@ -100,6 +103,7 @@ Filer från båda klienterna syns på alla maskiner med gruppen `nfsshare` och r
 Idempotens
 Kör playbooken en gång till. `PLAY RECAP` visar då `changed=0`: Ansible ändrar bara det som inte redan är rätt.
 ---
+![PLAY RECAP](screenshots/5.png)
 
 # Uppgift 4: Samba
 Mål: Dela samma mapp till Windows via SMB, medan Linuxklienterna fortsätter använda NFS.
@@ -133,6 +137,8 @@ net use Z: \\192.168.56.11\shared /user:vagrant
 Set-Content Z:\fran_windows.txt "hej fran windows"
 dir Z:\
 ```
+![Windows test](screenshots/6.png)
+
 På en Linuxklient:
 ```bash
 ls -l /mnt/nfs_shared
