@@ -7,8 +7,8 @@
       ansible.builtin.dnf:
         name:
           - nfs-utils
-          - acl # access control list
-        state: present # exist on target system
+          - acl 
+        state: present 
 
     - name: Create NFS shared group
       ansible.builtin.group:
@@ -49,12 +49,12 @@
         state: present
 
     - name: Configure /etc/exports
-      ansible.builtin.lineinfile: # ensure a line exists - idempotent
+      ansible.builtin.lineinfile: 
         path: /etc/exports
-        regexp: "^{{ nfs_export_path }}\\s" # replace the line if it already exists
+        regexp: "^{{ nfs_export_path }}\\s" 
         line: "{{ nfs_export_path }} {{ nfs_client_subnet }}(rw,sync,no_subtree_check)"
-        create: true # create file if it doesn't exist
-      notify: Re-export shares # trigger handler -> run exportfs -ra
+        create: true 
+      notify: Re-export shares 
 
     - name: Enable and start NFS server
       ansible.builtin.service:
@@ -64,9 +64,9 @@
 
     - name: Check if firewalld is active
       ansible.builtin.command: systemctl is-active firewalld
-      register: firewalld_state # stores result in variable
-      changed_when: false # never mark this task as changed -> report ok instead
-      failed_when: false # task does not fail
+      register: firewalld_state 
+      changed_when: false 
+      failed_when: false 
 
     - name: Open NFS in firewalld
       ansible.posix.firewalld:
@@ -74,7 +74,7 @@
         permanent: true
         immediate: true
         state: enabled
-      when: firewalld_state.stdout == "active" # runs only when firewalld is active
+      when: firewalld_state.stdout == "active" 
 
   handlers:
     - name: Re-export shares
